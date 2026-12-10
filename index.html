@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나는 어떤 식물일까</title>
+<meta name="claude:search" content="MBTI처럼 12개의 질문에 답해 16가지 성격 유형 중 하나를 찾고, 그 유형과 닮은 식물을 추천해 주는 성격 테스트 웹앱입니다. 질문은 한 장씩 넘기며 답하고, 결과 카드에는 식물 일러스트, 성격 설명, 빛·물·난이도 관리법, 잘 맞는 식물 친구가 나옵니다. 16가지 식물 도감에서 다른 유형도 볼 수 있습니다. 성향 검사, 심리 테스트, 식물 추천 퀴즈.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* VOICE: 다정하고 장난스러운 심리 테스트, 그러나 정돈된 마감
+   IDEA: 씨앗 봉투와 화분 이름표 — 결과는 화분에 꽂는 식물 태그처럼
+   PICTURE: 직접 그린 SVG 화분 식물 16종, 진행 바는 자라나는 줄기
+   COLOUR and TYPE: 짙은 잎 초록 필드 + 연한 새싹 민트 + 테라코타 코랄 화분 / Jua + Noto Sans KR
+   LAYOUT: 첫 화면은 제목과 화분 세 개, 질문은 가운데 한 줄, 결과는 그림 패널 + 이름표 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f8f1,#0f1a13);--card:light-dark(#ffffff,#18261c);--ink:light-dark(#17261b,#e6efe4);--mute:light-dark(#566a5a,#a2b5a5);--line:light-dark(#d8e4d4,#2a3d2f);--hero:light-dark(#2d5e3a,#173322);--heroInk:#f3faef;--mint:light-dark(#dff0d6,#213a28);--l1:light-dark(#3f8a4f,#4f9d5f);--l2:light-dark(#2a6338,#357a45);--l3:light-dark(#86c26f,#7fb96a);--rib:light-dark(#d9f0cf,#bfe0b2);--pot:light-dark(#e2734f,#c9603f);--pot2:light-dark(#c95b3a,#ad4d30);--shadow:light-dark(rgba(30,60,35,.14),rgba(0,0,0,.4));--acc:light-dark(#ff6b4a,#ff8a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2,h3,.jua{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.btn{min-height:48px;padding:0 22px;border-radius:999px;border:2px solid var(--ink);background:transparent;font-weight:700}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(5vw,16px);background:var(--hero);color:var(--heroInk)}
+.logo{display:flex;align-items:center;gap:8px;font-size:20px;background:none;border:0;color:inherit;padding:6px 0;min-height:44px}
+.top a{color:inherit;font-weight:500;font-size:15px;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.4);padding:10px 0}
+</style>
+<header class="top">
+  <button class="logo jua" id="home" aria-label="처음으로"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 25V12" stroke="#bfe6a8" stroke-width="2.4" stroke-linecap="round"/><path d="M13 13C13 6 7 4 3 5c0 6 4 9 10 8Z" fill="#86c26f"/><path d="M13 11c0-5 4-8 10-8 0 6-4 9-10 8Z" fill="#bfe6a8"/></svg>식물 성향 검사</button>
+  <a href="#dex" id="toDex">16가지 식물 도감</a>
+</header>
+
+<style>
+#start{background:var(--hero);color:var(--heroInk);padding-top:clamp(20px,3vw,40px);padding-bottom:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:end}
+.hero h1{font-size:clamp(38px,6vw,64px);margin-bottom:18px}
+.hero p{max-width:30em;margin:0 0 24px;color:#d6ead0;font-size:17px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}.meta span{background:rgba(255,255,255,.12);border-radius:999px;padding:5px 14px;font-size:14px;white-space:nowrap}
+.heroTxt{padding-bottom:clamp(28px,5vw,72px)}
+#start .btn.pri{font-size:18px;min-height:56px;padding:0 32px}
+#last{display:block;margin-top:16px;background:none;border:0;color:#d6ead0;text-decoration:underline;padding:10px 0;min-height:44px}
+.shelf{display:flex;align-items:flex-end;justify-content:center;gap:0;border-bottom:14px solid light-dark(#a8693f,#6e4326);margin:0 -8px}
+.shelf svg{flex:1 1 0;max-width:240px;height:auto;display:block}.shelf svg:nth-child(2){flex-grow:1.4;max-width:320px}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.heroTxt{padding-bottom:0}.shelf{order:-1}}
+</style>
+<section id="start" class="band">
+  <div class="wrap hero">
+    <div class="heroTxt">
+      <h1>나와 닮은 식물은<br>무엇일까?</h1>
+      <p>MBTI처럼 네 가지 성향을 살펴보고, 16가지 식물 중 당신과 가장 닮은 하나를 찾아드려요. 성격 설명과 함께 그 식물을 키우는 법도 알려드릴게요.</p>
+      <div class="meta"><span>12문항</span><span>약 2분</span><span>16가지 식물</span></div>
+      <button class="btn pri" id="go">검사 시작하기</button>
+      <button id="last" hidden></button>
+    </div>
+    <div class="shelf" id="shelf" aria-hidden="true"></div>
+  </div>
+</section>
+
+<style>
+#quiz{min-height:70vh}
+.qwrap{max-width:720px;margin:0 auto}
+.prog{display:flex;align-items:center;gap:14px;margin-bottom:clamp(28px,5vw,48px)}
+.stem{flex:1;height:10px;border-radius:9px;background:var(--line);position:relative}
+.stem i{position:absolute;inset:0 auto 0 0;border-radius:9px;background:var(--l1);transition:width .45s cubic-bezier(.3,1.4,.5,1)}
+.stem b{position:absolute;top:50%;width:30px;height:30px;margin:-22px 0 0 -14px;transition:left .45s cubic-bezier(.3,1.4,.5,1)}
+.count{font-weight:700;white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums}
+.axis{display:inline-block;background:var(--mint);color:var(--l2);border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700;margin-bottom:14px}
+#qText{font-size:clamp(26px,4vw,38px);margin-bottom:clamp(24px,4vw,40px)}
+.opts{display:grid;gap:14px}
+.opt{display:flex;align-items:center;gap:16px;text-align:left;width:100%;min-height:76px;padding:16px 20px;border-radius:18px;border:2px solid var(--line);background:var(--card);font-size:17px;transition:border-color .15s,transform .15s}
+.opt:hover{border-color:var(--l1);transform:translateY(-2px)}
+.opt.on{border-color:var(--l1);background:var(--mint)}
+.opt kbd{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--mint);color:var(--l2);font:20px Jua,sans-serif}
+.qnav{display:flex;justify-content:space-between;align-items:center;margin-top:26px;color:var(--mute);font-size:14px}
+.qnav button{background:none;border:0;padding:10px 0;min-height:44px;font-weight:700;color:var(--mute)}
+@media(max-width:600px){.hint{display:none}}
+</style>
+<section id="quiz" class="band" hidden>
+  <div class="qwrap">
+    <div class="prog"><div class="stem"><i id="bar"></i><b id="sprout"><svg viewBox="0 0 26 26" width="30" height="30"><path d="M13 25V12" stroke="var(--l2)" stroke-width="2.4" stroke-linecap="round"/><path d="M13 13C13 6 7 4 3 5c0 6 4 9 10 8Z" fill="var(--l1)"/><path d="M13 11c0-5 4-8 10-8 0 6-4 9-10 8Z" fill="var(--l3)"/></svg></b></div><span class="count" id="count">1 / 12</span></div>
+    <span class="axis" id="axis"></span>
+    <h2 id="qText"></h2>
+    <div class="opts" id="opts"></div>
+    <div class="qnav"><button id="back">← 이전 질문</button><span class="hint">키보드 1, 2로도 고를 수 있어요</span></div>
+  </div>
+</section>
+
+<style>
+.res{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);border-radius:28px;overflow:hidden;background:var(--card);box-shadow:0 18px 50px var(--shadow)}
+.pane{background:color-mix(in oklab,var(--tint) 34%,var(--card));display:grid;place-items:center;padding:clamp(20px,4vw,48px);position:relative}
+.pane svg{width:100%;max-width:340px;height:auto}
+.tag{position:absolute;top:18px;left:18px;background:var(--card);border-radius:10px;padding:6px 14px;font:22px Jua,sans-serif;letter-spacing:.04em;box-shadow:0 4px 14px var(--shadow)}
+.info{padding:clamp(22px,4vw,48px)}
+.info .en{color:var(--mute);font-size:14px;margin-bottom:6px}
+#rName{font-size:clamp(38px,5.4vw,52px);margin-bottom:10px}
+#rLine{font:21px/1.35 Jua,sans-serif;color:var(--l2);margin:0 0 18px}
+#rDesc{margin:0 0 18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}.chips span{border:1.5px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px}
+.sub{font:19px Jua,sans-serif;margin:0 0 12px}
+.care{display:grid;gap:10px;margin-bottom:26px}
+.cr{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:4px 12px;align-items:start}
+.cr b{font-size:14px;color:var(--mute);padding-top:2px}.cr p{margin:0;font-size:15px}
+.dots{display:inline-flex;gap:4px;margin-right:8px;vertical-align:-1px}.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}.dots i.f{background:var(--l1)}
+.ax{display:grid;gap:12px;margin-bottom:26px}
+.axr{display:grid;grid-template-columns:4.6em minmax(0,1fr) 4.6em;gap:10px;align-items:center;font-size:14px}
+.axr span:last-child{text-align:right}.axr .w{font-weight:700;color:var(--ink)}.axr span{color:var(--mute)}
+.track{height:12px;border-radius:9px;background:var(--line);display:flex;overflow:hidden}.track i{background:var(--l1)}.track i+i{background:var(--l3)}
+.pal{display:flex;gap:14px;align-items:center;background:var(--mint);border-radius:18px;padding:12px 16px;margin-bottom:26px;border:0;width:100%;text-align:left}
+.pal svg{width:62px;height:auto;flex:none}.pal p{margin:0;font-size:15px}.pal strong{font:19px Jua,sans-serif;display:block}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+#toast{font-size:14px;color:var(--l2);align-self:center}
+@media(max-width:760px){.res{grid-template-columns:1fr}.pane svg{max-width:240px}}
+</style>
+<section id="result" class="band" hidden>
+  <div class="wrap res" id="resCard">
+    <div class="pane"><span class="tag" id="rCode"></span><div id="rPic"></div></div>
+    <div class="info">
+      <div class="en" id="rEn"></div>
+      <h2 id="rName"></h2>
+      <p id="rLine"></p>
+      <p id="rDesc"></p>
+      <div class="chips" id="rChips"></div>
+      <div id="axBox"><h3 class="sub">나의 성향 비율</h3><div class="ax" id="rAx"></div></div>
+      <h3 class="sub">이렇게 키워요</h3>
+      <div class="care" id="rCare"></div>
+      <h3 class="sub">곁에 두면 좋은 식물 친구</h3>
+      <button class="pal" id="rPal"></button>
+      <div class="acts"><button class="btn pri" id="again">다시 검사하기</button><button class="btn" id="copy">결과 복사</button><span id="toast" role="status"></span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.dex{background:var(--mint)}
+.dex h2{font-size:clamp(30px,4vw,40px);margin-bottom:8px}.dex>.wrap>p{margin:0 0 28px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.cell{background:var(--card);border:2px solid transparent;border-radius:20px;padding:12px 10px 14px;text-align:center;transition:border-color .15s,transform .15s}
+.cell:hover{border-color:var(--l1);transform:translateY(-3px)}.cell.me{border-color:var(--acc)}
+.cell svg{width:100%;max-width:120px;height:auto;display:block;margin:0 auto 6px}
+.cell b{display:block;font:13px/1 "Noto Sans KR";font-weight:700;color:var(--mute);letter-spacing:.06em;margin-bottom:4px}.cell span{font:18px Jua,sans-serif}
+footer{padding:22px max(5vw,16px) 36px;font-size:13px;color:var(--mute);text-align:center;background:var(--mint)}
+</style>
+<section class="band dex" id="dex">
+  <div class="wrap">
+    <h2>16가지 식물 도감</h2>
+    <p>유형을 눌러 다른 식물의 성격과 키우는 법을 볼 수 있어요.</p>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+<footer>재미로 즐기는 성향 테스트예요. 공식 MBTI 검사가 아니며, 결과는 참고용입니다.</footer>
+
+<script>
+{
+const Q=[
+['EI','주말에 갑자기 하루가 비었다. 나는?','친구에게 연락해서 플리마켓이나 맛집에 간다','집에서 화분을 정리하며 혼자 느긋하게 쉰다'],
+['EI','처음 가는 모임에서 나는?','먼저 말을 걸고 금방 분위기에 섞인다','누가 말을 걸어줄 때까지 조용히 살핀다'],
+['EI','기운이 충전되는 순간은?','사람들과 신나게 떠들고 돌아온 밤','이어폰 끼고 혼자 걷는 저녁'],
+['SN','새 식물을 들일 때 나는?','햇빛 조건과 물 주기를 꼼꼼히 확인한다','왠지 눈에 들어온 아이를 데려온다'],
+['SN','새 가구를 조립할 때 나는?','설명서를 1번부터 차례대로 따라 한다','완성 사진만 보고 감으로 맞춰 본다'],
+['SN','친구와 더 즐거운 대화 주제는?','오늘 실제로 있었던 일과 구체적인 이야기','"만약에 ~라면?" 하고 상상을 펼치는 이야기'],
+['TF','친구의 화분이 시들어 속상해한다. 나는?','"물을 너무 자주 준 것 같아" 원인부터 찾아준다','"많이 아꼈는데 속상하겠다" 마음부터 달래준다'],
+['TF','중요한 결정을 내릴 때 더 무게를 두는 것은?','논리적으로 맞고 효율적인지','함께하는 사람들이 어떻게 느낄지'],
+['TF','더 듣고 싶은 칭찬은?','"너 진짜 똑똑하다"','"너 진짜 따뜻하다"'],
+['JP','식물에 물을 주는 나만의 방식은?','달력에 날짜를 정해 두고 그날 준다','흙을 만져 보고 말랐다 싶을 때 준다'],
+['JP','여행을 떠나기 전 나는?','시간대별 일정표를 만들어 둔다','숙소만 잡고 나머지는 가서 정한다'],
+['JP','지금 내 책상은?','물건마다 자리가 정해져 있다','필요한 게 손 닿는 곳에 자유롭게 놓여 있다']];
+const AX={EI:['외향 E','내향 I','에너지 방향'],SN:['감각 S','직관 N','정보 인식'],TF:['사고 T','감정 F','판단 기준'],JP:['계획 J','유연 P','생활 방식']};
+// code: [kind, name, english, tint, line, desc, chips, light, water, diff, careLight, careWater, careTip]
+const P={
+ISTJ:['blade','산세베리아','Snake plant · Sansevieria','#7fae6a','묵묵히, 꾸준히, 흔들림 없이','곧게 선 잎처럼 원칙이 분명하고 맡은 일은 끝까지 해내는 타입이에요. 화려하진 않아도 언제나 그 자리에서 공간을 든든하게 지켜 주는 존재죠. 변화보다 안정을 좋아하고, 한번 신뢰를 얻으면 오래 갑니다.',['책임감','성실함','신뢰'],2,1,1,'밝은 간접광이 좋지만 그늘에서도 잘 버텨요.','흙이 완전히 마른 뒤 흠뻑. 한 달에 1~2번이면 충분해요.','물을 자주 주면 뿌리가 썩어요. 무관심이 최고의 관리!'],
+ISFJ:['lily','스파티필름','Peace lily · Spathiphyllum','#b9d8c2','조용히 곁을 지키는 다정함','하얀 꽃처럼 은은하지만 주변 사람을 세심하게 챙기는 타입이에요. 말없이 필요한 것을 먼저 알아채고, 공간의 공기까지 맑게 만드는 사람. 너무 남을 챙기느라 내 몫을 잊지 않도록 주의해요.',['배려','세심함','헌신'],2,2,1,'밝은 간접광. 직사광선은 잎을 태워요.','겉흙이 마르면 흠뻑. 잎이 축 처지면 목마르다는 신호예요.','물을 주면 금세 잎이 다시 일어서요. 반응이 솔직한 식물이에요.'],
+INFJ:['fern','보스턴 고사리','Boston fern · Nephrolepis','#9fcf93','깊고 섬세한 숲속의 마음','겹겹이 펼쳐진 잎처럼 생각이 깊고 내면이 풍부한 타입이에요. 사람의 마음을 잘 읽고 의미 있는 관계를 소중히 여겨요. 겉으로는 차분하지만 자기만의 확고한 가치와 이상을 품고 있어요.',['통찰','이상','공감'],2,3,2,'밝은 간접광. 욕실 창가처럼 습한 곳을 좋아해요.','흙이 늘 촉촉하도록. 잎에 분무도 자주 해 주세요.','건조하면 잎 끝이 갈색으로 변해요. 습도가 관건!'],
+INTJ:['cactus','선인장','Cactus · Cactaceae','#cfd98a','혼자서도 단단한 전략가','메마른 땅에서도 스스로 살아남는 선인장처럼 독립적이고 계획적인 타입이에요. 목표가 생기면 긴 시간을 묵묵히 준비하고, 결국 꽃을 피워 내죠. 가시는 경계일 뿐, 가까워지면 의외로 따뜻해요.',['독립','전략','집중'],3,1,1,'하루 4시간 이상 직사광선이 드는 창가.','2~4주에 한 번. 겨울에는 거의 주지 않아요.','통풍이 잘되는 곳에 두고, 흙은 물 빠짐 좋은 마사토 위주로.'],
+ISTP:['air','틸란드시아','Air plant · Tillandsia','#c9d9cf','흙 없이도 자유로운 해결사','흙 없이 공기 중에서 사는 틸란드시아처럼 얽매이지 않고 유연한 타입이에요. 말보다 손이 먼저 움직이고, 문제가 생기면 침착하게 뚝딱 고쳐 내요. 혼자만의 공간과 시간이 꼭 필요해요.',['실용','침착','자유'],2,1,1,'밝은 간접광과 바람이 통하는 자리.','주 1~2회 분무하거나 물에 20분 담갔다가 완전히 말려요.','물을 준 뒤 거꾸로 세워 잎 사이 물기를 털어 주세요.'],
+ISFP:['lavender','라벤더','Lavender · Lavandula','#c9b8e6','은은한 향기를 남기는 예술가','보랏빛 꽃과 향기처럼 감수성이 풍부하고 자기만의 미적 감각이 뚜렷한 타입이에요. 강요받는 걸 싫어하고, 조용히 자기 속도로 아름다움을 만들어 가요. 곁에 있으면 편안해지는 사람이에요.',['감성','온화함','자유로움'],3,1,2,'하루 6시간 이상 햇빛. 실내라면 가장 밝은 창가.','흙이 마르면 주고, 과습은 꼭 피해요.','실내에서는 통풍 부족으로 약해지기 쉬워요. 베란다가 좋아요.'],
+INFP:['moss','이끼 테라리움','Moss terrarium','#a8d19a','유리병 속 작은 우주','유리병 안에 자기만의 숲을 품은 테라리움처럼 내면 세계가 넓고 다정한 타입이에요. 겉으로는 조용해 보여도 상상과 이야기가 가득하고, 진심이 통하는 사람에게 깊이 마음을 열어요.',['상상력','진정성','다정함'],1,2,1,'직사광선은 피하고 은은한 간접광.','흙과 이끼가 마르지 않게 가끔 분무만 해 주세요.','뚜껑에 물방울이 너무 맺히면 잠깐 열어 환기해요.'],
+INTP:['trap','파리지옥','Venus flytrap · Dionaea','#c4d97f','궁금한 건 못 참는 탐구자','움직이는 잎으로 세상을 놀라게 한 파리지옥처럼 독특하고 호기심이 넘치는 타입이에요. 원리를 파고드는 걸 좋아하고, 남들이 지나치는 것에서 새로운 질문을 찾아내요. 관심 없는 일엔 무심해 보일 수도 있어요.',['호기심','논리','독창성'],3,3,3,'직사광선이 많이 드는 곳. 빛이 부족하면 금방 약해져요.','증류수나 빗물로 흙이 늘 축축하게. 수돗물 미네랄에 약해요.','재미로 잎을 건드리면 에너지를 잃어요. 겨울엔 서늘하게 휴면시켜요.'],
+ESTP:['sunflower','해바라기','Sunflower · Helianthus','#ffd76a','해를 따라가는 에너지','해를 향해 고개를 드는 해바라기처럼 활동적이고 지금 이 순간을 즐기는 타입이에요. 생각보다 행동이 빠르고, 어디서든 분위기를 띄우는 행동파. 지루한 건 못 참지만 위기엔 누구보다 강해요.',['행동력','대담함','순발력'],3,2,2,'하루 종일 해가 드는 곳. 빛이 많을수록 크게 자라요.','겉흙이 마르면 흠뻑. 한여름엔 매일 필요할 수도 있어요.','키가 크면 지지대를 세워 주세요.'],
+ESFP:['geranium','제라늄','Geranium · Pelargonium','#ff9c8a','어디서든 활짝 피는 분위기 메이커','창가를 환하게 밝히는 제라늄처럼 밝고 사교적인 타입이에요. 사람을 좋아하고, 함께 있으면 누구나 즐거워지죠. 순간의 기쁨을 잘 누리고, 나누는 것도 좋아해요.',['명랑함','사교성','낙천'],3,1,1,'직사광선이 드는 창가나 베란다.','흙이 마르면 듬뿍. 잎에 물이 닿지 않게 주세요.','시든 꽃을 바로 따 주면 꽃이 계속 피어요.'],
+ENFP:['monstera','몬스테라','Monstera deliciosa','#8fd07f','어디로든 뻗어가는 자유로운 잎','새 잎이 날 때마다 구멍을 하나씩 늘려 가는 몬스테라처럼 매번 새로운 모습을 보여 주는 타입이에요. 아이디어가 넘치고 사람을 좋아하며, 가는 곳마다 생기를 불어넣어요. 마음 가는 대로 크게 자라요.',['열정','창의','친화력'],2,2,1,'밝은 간접광. 너무 어두우면 잎 구멍이 안 생겨요.','겉흙 2~3cm가 마르면 흠뻑.','공중뿌리는 자르지 말고 지지대에 감아 주세요.'],
+ENTP:['pilea','필레아','Chinese money plant · Pilea','#a6d98a','아이디어를 퍼뜨리는 발명가','동글동글한 잎으로 새끼 포기를 쑥쑥 퍼뜨리는 필레아처럼 아이디어를 끝없이 만들어 내는 타입이에요. 토론을 즐기고, 익숙한 규칙도 "왜?"라고 물으며 새로 짜 봐요. 지루함이 최대의 적이에요.',['재치','도전','다재다능'],2,2,1,'밝은 간접광. 한쪽으로 기울지 않게 화분을 돌려 주세요.','겉흙이 마르면 흠뻑.','옆에서 올라오는 새끼 포기를 떼어 친구에게 나눠 줄 수 있어요.'],
+ESTJ:['rubber','고무나무','Rubber plant · Ficus elastica','#6fa56a','곧고 든든한 우리 집 기둥','두껍고 반짝이는 잎으로 곧게 자라는 고무나무처럼 체계적이고 믿음직한 타입이에요. 일을 효율적으로 정리하고, 모두가 따를 수 있는 기준을 세워요. 리더 역할을 맡으면 빛나요.',['체계','결단력','추진력'],2,1,1,'밝은 간접광. 자리를 자주 옮기면 잎을 떨궈요.','겉흙이 마르면 흠뻑.','잎에 쌓인 먼지를 젖은 천으로 닦아 주면 광이 살아나요.'],
+ESFJ:['pothos','스킨답서스','Pothos · Epipremnum','#9fd48e','어디서든 잘 어울리는 연결자','덩굴을 뻗어 공간 곳곳을 이어 주는 스킨답서스처럼 사람과 사람을 잇는 따뜻한 타입이에요. 모임을 챙기고 분위기를 살피며, 누구에게나 편안한 친구가 돼요. 칭찬과 감사에 크게 힘을 얻어요.',['친절','협력','책임감'],1,2,1,'간접광이면 어디든. 그늘에서도 잘 자라요.','겉흙이 마르면 흠뻑.','줄기를 잘라 물에 꽂아 두면 뿌리가 나서 쉽게 늘릴 수 있어요.'],
+ENFJ:['olive','올리브나무','Olive tree · Olea europaea','#b7c99a','평화를 나누는 따뜻한 리더','평화의 상징 올리브나무처럼 사람들을 하나로 모으는 힘이 있는 타입이에요. 다른 사람의 가능성을 먼저 알아보고 아낌없이 응원해요. 주변이 행복해야 나도 행복한 사람.',['리더십','이타심','설득력'],3,1,2,'하루 6시간 이상 직사광선. 남향 창가가 좋아요.','겉흙이 마르면 흠뻑. 과습에 약해요.','겨울에 서늘한 곳에서 지내야 이듬해 꽃이 피기 쉬워요.'],
+ENTJ:['bird','극락조화','Bird of paradise · Strelitzia','#ffb36a','크고 당당한 비전가','커다란 잎과 새처럼 생긴 꽃으로 시선을 사로잡는 극락조화처럼 존재감이 확실한 타입이에요. 큰 그림을 그리고, 목표를 향해 사람들을 이끌어요. 효율과 성과를 중시하는 타고난 지휘자.',['비전','카리스마','결단'],3,2,2,'아주 밝은 빛. 일부 직사광선도 좋아요.','겉흙이 마르면 흠뻑.','잎이 갈라지는 건 자연스러운 일이에요. 넓은 자리를 내어 주세요.']};
+const ORDER=['ISTJ','ISFJ','INFJ','INTJ','ISTP','ISFP','INFP','INTP','ESTP','ESFP','ENFP','ENTP','ESTJ','ESFJ','ENFJ','ENTJ'];
+const $=id=>document.getElementById(id);
+const f=n=>Math.round(n*10)/10;
+// leaf between two points with width w
+const L=(x1,y1,x2,y2,w,c='var(--l1)',rib=1)=>{const mx=(x1+x2)/2,my=(y1+y2)/2,d=Math.hypot(x2-x1,y2-y1)||1,px=-(y2-y1)/d*w,py=(x2-x1)/d*w;return `<path d="M${f(x1)} ${f(y1)}Q${f(mx+px)} ${f(my+py)} ${f(x2)} ${f(y2)}Q${f(mx-px)} ${f(my-py)} ${f(x1)} ${f(y1)}Z" fill="${c}"/>`+(rib?`<path d="M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}" stroke="var(--rib)" stroke-width="1.2" opacity=".45"/>`:'')};
+const S=(d,c='var(--l2)',w=3)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+const POT=`<ellipse cx="100" cy="240" rx="58" ry="6" fill="var(--shadow)"/><path d="M58 176H142L134 238H66Z" fill="var(--pot)"/><rect x="52" y="166" width="96" height="16" rx="4" fill="var(--pot2)"/><path d="M64 190H136" stroke="#fff" stroke-opacity=".18" stroke-width="3"/>`;
+const heart=(x,y,s,r,c='var(--l1)')=>`<path transform="translate(${f(x)} ${f(y)}) rotate(${r}) scale(${s})" d="M0 -2C-3 -9 -12 -7 -11 0C-10 6 -3 9 0 12C3 9 10 6 11 0C12 -7 3 -9 0 -2Z" fill="${c}"/>`;
+const D={
+blade:()=>[[100,22,13],[80,48,12],[121,42,12],[66,84,11],[136,80,11]].map(([x,y,w],i)=>L(92+i*4,170,x,y,w,i%2?'var(--l2)':'var(--l1)')+`<path d="M${92+i*4} 170L${x} ${y}" stroke="var(--l3)" stroke-width="5" stroke-dasharray="3 9" opacity=".5"/>`).join('')+POT,
+cactus:()=>`<rect x="80" y="58" width="40" height="116" rx="20" fill="var(--l1)"/><rect x="52" y="92" width="20" height="48" rx="10" fill="var(--l1)"/><rect x="58" y="124" width="30" height="14" rx="7" fill="var(--l1)"/><rect x="128" y="74" width="20" height="44" rx="10" fill="var(--l2)"/><rect x="112" y="104" width="30" height="14" rx="7" fill="var(--l2)"/>${S('M93 66V168M107 66V168','var(--l2)',2)}${[70,90,110,130,150].map(y=>`<circle cx="86" cy="${y}" r="1.4" fill="var(--rib)"/><circle cx="114" cy="${y+8}" r="1.4" fill="var(--rib)"/>`).join('')}<circle cx="100" cy="56" r="9" fill="var(--acc)"/><circle cx="100" cy="56" r="3" fill="#ffd76a"/>`+POT,
+lily:()=>[[60,70,-1],[140,74,1],[74,40,-1],[128,44,1],[100,30,0]].map(([x,y],i)=>S(`M100 170Q${(100+x)/2} 130 ${x} ${y+30}`)+L(x+(x-100)*.05,y+38,x,y-8,14,i%2?'var(--l2)':'var(--l1)')).join('')+S('M104 170Q108 110 110 70')+L(110,96,110,40,13,'#fbfdf8')+`<rect x="106.5" y="56" width="7" height="30" rx="3.5" fill="#f1e7a2"/>`+POT,
+fern:()=>{let o='';[[40,120],[160,118],[58,64],[142,62],[100,32],[28,170],[172,168]].forEach(([tx,ty],k)=>{const cx=(100+tx)/2,cy=Math.min(ty,120)-40;o+=S(`M100 170Q${cx} ${cy} ${tx} ${ty}`,'var(--l2)',2);for(let t=.18;t<.98;t+=.09){const u=1-t,x=u*u*100+2*u*t*cx+t*t*tx,y=u*u*170+2*u*t*cy+t*t*ty,dx=2*u*(cx-100)+2*t*(tx-cx),dy=2*u*(cy-170)+2*t*(ty-cy),d=Math.hypot(dx,dy),nx=-dy/d,ny=dx/d,s=11*(1-t*.6);o+=L(x,y,x+nx*s,y+ny*s,2.6,k%2?'var(--l1)':'var(--l3)',0)+L(x,y,x-nx*s,y-ny*s,2.6,k%2?'var(--l1)':'var(--l3)',0)}});return o+POT},
+air:()=>`<ellipse cx="100" cy="240" rx="62" ry="6" fill="var(--shadow)"/><path d="M48 236Q52 200 100 198Q150 200 152 236Z" fill="light-dark(#cfc6b8,#6c655b)"/><path d="M70 210Q100 202 130 212" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none"/>`+[-80,-60,-40,-22,-8,8,22,40,60,80,-70,70].map((a,i)=>{const r=(a-90)*Math.PI/180,len=60+(i%3)*18;return L(100,200,100+Math.cos(r)*len,200+Math.sin(r)*len-(Math.abs(a)>55?-18:0),4.5,i%2?'#9cc5a1':'#b8d6bb',0)}).join('')+L(100,200,100,110,6,'#ff7aa2',0)+L(100,150,96,112,3,'#8a5cf0',0),
+lavender:()=>[-34,-20,-8,4,16,28,38].map((dx,i)=>{const x=100+dx*1.5,y=40+(i%3)*18;let o=S(`M${100+dx*.3} 170Q${100+dx} 120 ${x} ${y}`,'#7d9e78',2.4);for(let k=0;k<7;k++)o+=`<ellipse cx="${f(x+(k%2?3:-3))}" cy="${y+k*6}" rx="4.2" ry="3.4" fill="${k%2?'#8f6fd1':'#a98be6'}"/>`;return o}).join('')+[[-1,0],[1,0],[-1,1],[1,1]].map(([s,k])=>L(100,170,100+s*(30+k*16),150-k*16,4,'#8fb08a',0)).join('')+POT,
+moss:()=>`<ellipse cx="100" cy="240" rx="60" ry="6" fill="var(--shadow)"/><rect x="50" y="70" width="100" height="168" rx="26" fill="light-dark(rgba(200,230,230,.25),rgba(160,210,210,.12))" stroke="light-dark(#9fc4c4,#5d8686)" stroke-width="3"/><rect x="62" y="54" width="76" height="20" rx="6" fill="var(--pot2)"/><path d="M53 206H147V224Q147 235 126 235H74Q53 235 53 224Z" fill="light-dark(#8a6548,#5b4230)"/><path d="M53 196H147V208H53Z" fill="light-dark(#c9b48a,#7a6a4c)"/>${[[72,188,22],[104,182,26],[132,190,18],[88,176,14]].map(([x,y,r],i)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.62}" fill="${i%2?'var(--l3)':'var(--l1)'}"/>`).join('')}<rect x="116" y="160" width="4" height="16" fill="#f4ead6"/><path d="M108 162Q118 148 128 162Z" fill="var(--acc)"/><circle cx="118" cy="156" r="1.6" fill="#fff"/><path d="M66 90Q64 120 70 150" stroke="#fff" stroke-opacity=".5" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+trap:()=>[[58,96,-30],[100,62,0],[142,92,30],[78,128,-50],[124,124,48]].map(([x,y,a])=>{const bx=100+(x-100)*.25;return L(bx,170,x+(100-x)*.12,y+16,6,'var(--l1)')+`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M-15 0A15 13 0 0 1 15 0Z" fill="var(--l1)"/><path d="M-12 0A12 9 0 0 1 12 0Z" fill="#e0533d"/><g transform="rotate(32)"><path d="M-15 0A15 13 0 0 0 15 0Z" fill="var(--l2)"/><path d="M-12 0A12 9 0 0 0 12 0Z" fill="#c8402c"/>${[-12,-6,0,6,12].map(t=>`<path d="M${t} ${t*t/40+10}l${t/4} 6" stroke="var(--l3)" stroke-width="1.5"/>`).join('')}</g></g>`}).join('')+POT,
+sunflower:()=>S('M100 170Q96 120 100 64','#4f8a3c',5)+L(98,130,62,112,12)+L(99,110,140,96,12,'var(--l2)')+[...Array(16)].map((_,i)=>`<ellipse cx="100" cy="34" rx="7" ry="20" fill="${i%2?'#ffc62e':'#ffd95a'}" transform="rotate(${i*22.5} 100 58)"/>`).join('')+`<circle cx="100" cy="58" r="17" fill="#6b3f1f"/><circle cx="100" cy="58" r="11" fill="#4b2a12"/>`+POT,
+geranium:()=>[[64,80],[100,52],[136,78],[84,100],[120,104]].map(([x,y])=>S(`M100 168Q${(100+x)/2} ${y+50} ${x} ${y}`,'#6f9a5a',2.4)+[...Array(9)].map((_,k)=>`<circle cx="${f(x+Math.cos(k*.7)*k*1.4)}" cy="${f(y+Math.sin(k*.7)*k*1.4)}" r="6.5" fill="${k%3?'#ff5d4d':'#ff8577'}"/>`).join('')).join('')+[[60,150],[140,150],[80,136],[120,134],[100,146]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="19" fill="${i%2?'var(--l2)':'var(--l1)'}"/><circle cx="${x}" cy="${y}" r="11" fill="none" stroke="#5a3d24" stroke-opacity=".25" stroke-width="4"/>`).join('')+POT,
+monstera:()=>[[54,92,-30,38],[146,84,28,38],[100,46,0,40],[70,140,-60,30],[134,136,58,30]].map(([x,y,a,r],i)=>S(`M100 170Q${(100+x)/2} ${y+50} ${x} ${y+r*.4}`)+`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 ${r*.7}C${-r*1.1} ${r*.5} ${-r} ${-r*.9} 0 ${-r*.8}C${r} ${-r*.9} ${r*1.1} ${r*.5} 0 ${r*.7}Z" fill="${i%2?'var(--l2)':'var(--l1)'}"/>${[-.45,-.1,.25].map(t=>`<path d="M${-r*1.05} ${f(r*t)}L${-r*.45} ${f(r*t+3)}M${r*1.05} ${f(r*t)}L${r*.45} ${f(r*t+3)}" stroke="var(--card)" stroke-width="5" stroke-linecap="round"/>`).join('')}<ellipse cx="${-r*.25}" cy="${-r*.2}" rx="3" ry="5" fill="var(--card)"/><ellipse cx="${r*.25}" cy="${r*.1}" rx="3" ry="5" fill="var(--card)"/><path d="M0 ${r*.7}V${-r*.7}" stroke="var(--rib)" stroke-width="1.5" opacity=".5"/></g>`).join('')+POT,
+pilea:()=>[[56,96,17],[100,52,19],[144,92,17],[76,62,15],[126,60,15],[62,138,13],[138,136,13],[100,100,16]].map(([x,y,r],i)=>S(`M100 170Q${(100+x)/2} ${(170+y)/2+16} ${x} ${y+r}`,'#6f9a5a',1.8)+`<circle cx="${x}" cy="${y}" r="${r}" fill="${i%2?'var(--l1)':'var(--l3)'}"/><circle cx="${x}" cy="${y}" r="2" fill="var(--rib)" opacity=".7"/>`).join('')+POT,
+rubber:()=>S('M100 170V40','#7a5638',6)+S('M100 120Q80 108 70 96M100 96Q120 86 132 72','#7a5638',4)+[[64,84,-30],[136,62,30],[82,140,-58],[122,118,56],[90,56,-12],[114,40,14],[70,112,-40]].map(([x,y,a],i)=>`<ellipse cx="${x}" cy="${y}" rx="13" ry="25" transform="rotate(${a} ${x} ${y})" fill="${i%2?'#1f5a33':'#2b6e40'}"/><ellipse cx="${x-4}" cy="${y-8}" rx="3" ry="8" transform="rotate(${a} ${x} ${y})" fill="#fff" opacity=".22"/>`).join('')+L(100,40,104,18,4,'#c4473a',0)+POT,
+pothos:()=>[[86,140],[112,136],[100,122],[74,150],[126,150],[94,154],[110,156]].map(([x,y],i)=>heart(x,y,2.3,(i-3)*12,i%2?'var(--l1)':'var(--l3)')).join('')+POT+S('M58 170Q38 200 46 250','var(--l2)',2)+S('M142 170Q164 196 150 252','var(--l2)',2)+[[48,186,40],[42,212,70],[46,238,30],[154,184,-40],[160,214,-70],[152,242,-20]].map(([x,y,r],i)=>heart(x,y,1.5,r,i%2?'var(--l1)':'var(--l3)')).join(''),
+olive:()=>S('M100 170Q92 130 100 100Q106 80 98 60','#7d6a52',6)+S('M100 112Q74 96 62 80M99 92Q126 80 138 64','#7d6a52',3.4)+[...Array(34)].map((_,i)=>{const a=i*2.4,r=12+(i%7)*7,x=100+Math.cos(a)*r*1.5,y=66+Math.sin(a)*r*.9,b=a+.6;return L(x,y,x+Math.cos(b)*14,y+Math.sin(b)*14,2.6,i%2?'#8fae7e':'#a9c29a',0)}).join('')+[[82,80],[118,70],[106,96]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="3.6" ry="4.6" fill="#4a3258"/>`).join('')+POT,
+bird:()=>[[50,70,-1],[150,62,1],[80,34,-1],[124,30,1],[60,120,-1]].map(([x,y],i)=>{const sx=100+(x-100)*.5,sy=y+52;return S(`M100 170L${sx} ${sy}`,'#5c8a55',3)+L(sx,sy,x+(x-100)*.25,y-26,18,i%2?'var(--l2)':'var(--l1)')}).join('')+S('M104 170Q118 120 136 104','#5c8a55',3)+`<path d="M130 104L172 96L140 112Z" fill="#3b6b8f"/><path d="M140 102L152 58L148 104Z" fill="#ff8a2a"/><path d="M146 102L170 66L152 104Z" fill="#ffa64a"/><path d="M150 103L178 82L156 106Z" fill="#ff7a1a"/><path d="M144 104L156 90L150 106Z" fill="#4a6cf0"/>`+POT};
+const pic=(code,cls='')=>`<svg class="${cls}" viewBox="0 0 200 260" role="img" aria-label="${P[code][1]} 그림">${D[P[code][0]]()}</svg>`;
+
+let i=0,ans=[];
+const show=id=>{['start','quiz','result'].forEach(s=>$(s).hidden=s!==id);window.scrollTo({top:0})};
+function renderQ(){
+  const [ax,t,a,b]=Q[i],pct=i/Q.length*100;
+  $('bar').style.width=pct+'%';$('sprout').style.left=pct+'%';
+  $('count').textContent=`${i+1} / ${Q.length}`;$('axis').textContent=AX[ax][2];$('qText').textContent=t;
+  $('opts').innerHTML=[a,b].map((o,k)=>`<button class="opt${ans[i]===k?' on':''}" data-k="${k}"><kbd>${k?'B':'A'}</kbd><span>${o}</span></button>`).join('');
+  $('back').style.visibility=i?'visible':'hidden';
+}
+function pick(k){
+  ans[i]=k;
+  [...$('opts').children].forEach((b,j)=>b.classList.toggle('on',j===k));
+  setTimeout(()=>{if(i<Q.length-1){i++;renderQ()}else finish()},220);
+}
+function finish(){
+  const sc={};Object.keys(AX).forEach(a=>sc[a]=0);
+  Q.forEach((q,n)=>{if(ans[n]===0)sc[q[0]]++});
+  const code=Object.keys(AX).map(a=>sc[a]>=2?a[0]:a[1]).join('');
+  try{localStorage.setItem('plantType.v1',JSON.stringify({code,sc}))}catch(e){}
+  location.hash=code.toLowerCase();renderR(code,sc);
+}
+function renderR(code,sc){
+  const p=P[code],[kind,name,en,tint,line,desc,chips,lt,wt,df,cL,cW,tip]=p;
+  $('resCard').style.setProperty('--tint',tint);
+  $('rCode').textContent=code;$('rPic').innerHTML=pic(code);$('rEn').textContent=en;$('rName').textContent=name;$('rLine').textContent=line;$('rDesc').textContent=desc;
+  $('rChips').innerHTML=chips.map(c=>`<span>#${c}</span>`).join('');
+  const dots=n=>`<span class="dots" aria-label="3단계 중 ${n}">${[1,2,3].map(k=>`<i class="${k<=n?'f':''}"></i>`).join('')}</span>`;
+  $('rCare').innerHTML=[['빛',lt,cL],['물',wt,cW],['난이도',df,['쉬워요','보통이에요','조금 까다로워요'][df-1]],['팁',0,tip]].map(([k,n,t])=>`<div class="cr"><b>${k}</b><p>${n?dots(n):''}${t}</p></div>`).join('');
+  $('axBox').hidden=!sc;
+  if(sc)$('rAx').innerHTML=Object.keys(AX).map(a=>{const l=Math.round(sc[a]/3*100);return `<div class="axr"><span class="${l>=50?'w':''}">${AX[a][0]}</span><div class="track" role="img" aria-label="${AX[a][0]} ${l}%, ${AX[a][1]} ${100-l}%"><i style="width:${l}%"></i><i style="width:${100-l}%"></i></div><span class="${l<50?'w':''}">${AX[a][1]}</span></div>`}).join('');
+  const pc=(code[0]==='E'?'I':'E')+code[1]+code[2]+(code[3]==='J'?'P':'J');
+  $('rPal').dataset.c=pc;$('rPal').innerHTML=pic(pc)+`<p><strong>${P[pc][1]} · ${pc}</strong>${P[pc][4]}. 나와 다른 리듬이 서로의 빈자리를 채워 줘요.</p>`;
+  $('toast').textContent='';
+  document.querySelectorAll('.cell').forEach(c=>c.classList.toggle('me',c.dataset.c===code));
+  show('result');
+}
+function start(){i=0;ans=[];renderQ();show('quiz')}
+function home(){if(location.hash)history.replaceState(null,'',location.pathname+location.search);lastBtn();show('start')}
+function lastBtn(){let s=null;try{s=JSON.parse(localStorage.getItem('plantType.v1'))}catch(e){}const b=$('last');if(s&&P[s.code]){b.hidden=false;b.textContent=`지난 결과 다시 보기: ${P[s.code][1]} (${s.code})`;b.onclick=()=>{location.hash=s.code.toLowerCase();renderR(s.code,s.sc)}}}
+function route(){const c=location.hash.slice(1).toUpperCase();if(P[c]){let s=null;try{s=JSON.parse(localStorage.getItem('plantType.v1'))}catch(e){}renderR(c,s&&s.code===c?s.sc:null)}}
+
+$('shelf').innerHTML=pic('INTJ')+pic('ENFP')+pic('ISFP');
+$('grid').innerHTML=ORDER.map(c=>`<button class="cell" data-c="${c}">${pic(c)}<b>${c}</b><span>${P[c][1]}</span></button>`).join('');
+$('go').onclick=start;$('again').onclick=start;$('home').onclick=home;
+$('opts').onclick=e=>{const b=e.target.closest('.opt');if(b)pick(+b.dataset.k)};
+$('back').onclick=()=>{if(i>0){i--;renderQ()}};
+$('rPal').onclick=()=>{location.hash=$('rPal').dataset.c.toLowerCase()};
+$('grid').onclick=e=>{const b=e.target.closest('.cell');if(b){location.hash=b.dataset.c.toLowerCase()}};
+$('toDex').onclick=e=>{e.preventDefault();$('dex').scrollIntoView({behavior:'smooth'})};
+$('copy').onclick=()=>{const c=$('rCode').textContent,p=P[c];const t=`🌱 나와 닮은 식물은 ${p[1]} (${c})\n${p[4]}\n#${p[6].join(' #')}`;navigator.clipboard.writeText(t).then(()=>$('toast').textContent='복사했어요!',()=>$('toast').textContent='복사할 수 없는 환경이에요.')};
+document.addEventListener('keydown',e=>{if($('quiz').hidden)return;if(e.key==='1'||e.key.toLowerCase()==='a')pick(0);else if(e.key==='2'||e.key.toLowerCase()==='b')pick(1);else if(e.key==='Backspace'&&i>0){i--;renderQ()}});
+window.addEventListener('hashchange',route);
+lastBtn();route();
+}
+</script>
+</body>
+</html>
